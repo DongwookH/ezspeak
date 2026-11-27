@@ -62,7 +62,7 @@ BUSINESS_PHONE = "010-2311-6543"
 BUSINESS_EMAIL = "ft9990@naver.com"
 
 # 캐시버스팅 버전 (index.html 과 동일하게 유지)
-ASSET_VER = "20261028a"
+ASSET_VER = "20261127a"
 
 # 경로
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -835,7 +835,7 @@ def footer_html(src=None):
     return f"""    <footer class="site-footer">
         <div class="container">
             <div class="footer-brand">EZspeak</div>
-            <p style="margin-bottom:14px;"><a href="{REGION_PREFIX}">전국 지역별 영어회화</a></p>
+            <p style="margin-bottom:14px;"><a href="{REGION_PREFIX}">전국 지역별 영어회화</a> &nbsp;·&nbsp; <a href="/privacy.html"><strong>개인정보처리방침</strong></a></p>
             <p class="footer-meta">대표: {BUSINESS_OWNER} &nbsp;|&nbsp; 전화: {BUSINESS_PHONE} &nbsp;|&nbsp; 이메일: {BUSINESS_EMAIL}</p>
         </div>
     </footer>
@@ -2263,5 +2263,6 @@ if __name__ == "__main__":
     sm = render_sitemap(s.all_pages[:3])
     assert sm.startswith("<?xml") and ("<loc>%s/guide</loc>" % BASE_URL in sm) == bool(guide_slugs())
     assert "<loc>%s/textbooks</loc>" % BASE_URL in sm
+    assert 'href="/privacy.html"' in footer_html() and "privacy" not in sm
     print("site_lib self-check OK (%d pages, %d overrides)"
           % (len(s.all_pages), len(REPRESENTATIVE_OVERRIDES)))

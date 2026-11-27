@@ -117,6 +117,16 @@
       consultForm.testDate.min = d.toISOString().slice(0, 10);
     }
 
+    /* 만 14세 미만이면 보호자 동의 블록 노출 + 필수 */
+    const guardianBlock = document.getElementById('guardianBlock');
+    function toggleGuardian() {
+      const v = consultForm.age.value;
+      const minor = v !== '' && Number(v) < 14;
+      if (guardianBlock) guardianBlock.hidden = !minor;
+      consultForm.guardianConsent.required = minor;
+    }
+    consultForm.age.addEventListener('input', toggleGuardian);
+
     consultForm.addEventListener('submit', async function (e) {
       e.preventDefault();
 
@@ -142,6 +152,15 @@
         testDate: this.testDate.value,
         testTime: this.testTime.value,
         sourcePage: this.sourcePage.value,
+        age: this.age.value.trim(),
+        privacyConsent: this.privacyConsent.checked,
+        guardianConsent: this.guardianConsent.checked,
+      };
+      const age = Number(data.age);
+      const fail = (msg) => {
+        alert(msg);
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
       };
 
       if (!data.name || !data.phone || !data.testDate || !data.testTime) {
@@ -156,6 +175,9 @@
         submitBtn.textContent = originalText;
         return;
       }
+      if (!data.age || !Number.isInteger(age) || age < 3 || age > 99) return fail('나이를 입력해주세요.');
+      if (age < 14 && !data.guardianConsent) return fail('만 14세 미만은 보호자(법정대리인) 동의가 필요합니다.');
+      if (!data.privacyConsent) return fail('개인정보 수집·이용에 동의해주세요.');
 
       try {
         const res = await fetch('/api/lead', {
@@ -167,6 +189,7 @@
         if (!res.ok || !result.ok) throw new Error(result.error || res.status);
         alert('상담 신청이 완료되었습니다!\n빠른 시일 내에 연락드리겠습니다.');
         this.reset();
+        toggleGuardian();
       } catch (err) {
         console.error('Error:', err);
         alert('전송 중 오류가 발생했습니다. 다시 시도해주세요.');

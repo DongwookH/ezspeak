@@ -273,6 +273,15 @@ ul { list-style: none; }
 .choice input:checked ~ .checkmark::after { transform: rotate(45deg) scale(1); }
 .choice:has(input:checked) { border-color: var(--blue); background: var(--blue-tint); }
 
+/* 개인정보 동의 (상담폼) */
+.consent-note { font-size: 13.5px; line-height: 1.6; color: var(--ink-2); margin-bottom: 8px; word-break: keep-all; }
+.consent-details { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-2); word-break: keep-all; }
+.consent-details summary { cursor: pointer; color: var(--ink-3); font-weight: 600; }
+.consent-details dl { margin: 8px 0; padding: 10px 12px; background: var(--paper-2); border-radius: var(--r-md); }
+.consent-details dt { font-weight: 700; color: var(--ink); }
+.consent-details dd { margin: 0 0 6px; }
+.consent-details a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+
 /* ---- SCROLL REVEAL (절제) ------------------------------------------------ */
 .reveal { opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .5s ease; }
 .reveal.is-in { opacity: 1; transform: none; }

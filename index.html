@@ -32,7 +32,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
     <!-- Font: 전 영역 Pretendard (style.css 에서 @import) -->
-    <link rel="stylesheet" href="style.css?v=20261028a">
+    <link rel="stylesheet" href="style.css?v=20261127a">
 
     <!-- 구조화 데이터 (JSON-LD) -->
     <script type="application/ld+json">
@@ -1476,13 +1476,28 @@
                             </div>
                         </div>
 
-                        <div class="field">
-                            <label class="field__label" for="gender">성별 <span class="req">필수</span></label>
-                            <select id="gender" name="gender" required>
-                                <option value="">해당하는 항목을 선택해주세요..</option>
-                                <option value="male">남성</option>
-                                <option value="female">여성</option>
-                            </select>
+                        <div class="form-row two-columns">
+                            <div class="field">
+                                <label class="field__label" for="gender">성별 <span class="req">필수</span></label>
+                                <select id="gender" name="gender" required>
+                                    <option value="">해당하는 항목을 선택해주세요..</option>
+                                    <option value="male">남성</option>
+                                    <option value="female">여성</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="age">나이 <span class="req">필수</span></label>
+                                <input type="number" id="age" name="age" min="3" max="99" inputmode="numeric" placeholder="예: 35 (자녀 수강 시 자녀 나이)" required>
+                            </div>
+                        </div>
+
+                        <div class="field consent-guardian" id="guardianBlock" hidden>
+                            <p class="consent-note">만 14세 미만 수강생은 보호자(법정대리인)가 신청해 주세요. 이름·연락처에는 보호자 정보를 입력해 주세요.</p>
+                            <label class="choice">
+                                <input type="checkbox" name="guardianConsent" value="yes">
+                                <span class="checkmark"></span>
+                                [필수] 만 14세 미만 수강생의 법정대리인으로서 개인정보 수집·이용에 동의합니다.
+                            </label>
                         </div>
 
                         <div class="field">
@@ -1588,6 +1603,26 @@
                             <textarea id="request" name="request" rows="4" placeholder="내용을 입력해주세요."></textarea>
                         </div>
 
+                        <div class="field consent">
+                            <label class="choice">
+                                <input type="checkbox" name="privacyConsent" value="yes" required>
+                                <span class="checkmark"></span>
+                                [필수] 개인정보 수집·이용에 동의합니다.
+                            </label>
+                            <details class="consent-details">
+                                <summary>내용 보기</summary>
+                                <dl>
+                                    <dt>수집 항목</dt>
+                                    <dd>이름, 연락처, 성별, 나이, 영어 학습 경험·실력·목적, 유입 경로, 희망 연락 수단·레벨테스트 일시, 요청사항</dd>
+                                    <dt>수집·이용 목적</dt>
+                                    <dd>레벨테스트 일정 안내 및 수강 상담</dd>
+                                    <dt>보유·이용 기간</dt>
+                                    <dd>상담 신청일로부터 1년 또는 삭제 요청 시 지체 없이 파기 (수강 등록 시 관련 법령에 따른 기간)</dd>
+                                </dl>
+                                <p>동의를 거부할 권리가 있으며, 거부 시 상담 신청이 제한됩니다. <a href="/privacy.html">개인정보처리방침 전문 보기</a></p>
+                            </details>
+                        </div>
+
                         <button type="submit" class="btn-submit">상담 신청하기</button>
                     </form>
                 </div>
@@ -1642,7 +1677,7 @@
     <footer class="site-footer">
         <div class="container">
             <div class="footer-brand">EZspeak</div>
-            <p style="margin-bottom:14px;"><a href="#faq">자주 묻는 질문</a> &nbsp;·&nbsp; <a href="/region">전국 지역별 영어회화</a></p>
+            <p style="margin-bottom:14px;"><a href="#faq">자주 묻는 질문</a> &nbsp;·&nbsp; <a href="/region">전국 지역별 영어회화</a> &nbsp;·&nbsp; <a href="/privacy.html"><strong>개인정보처리방침</strong></a></p>
             <p class="footer-meta">대표: 황동욱 &nbsp;|&nbsp; 전화: 010-2311-6543 &nbsp;|&nbsp; 이메일: ft9990@naver.com</p>
             <p class="footer-meta">최종 업데이트: <time datetime="2026-10-09">2026.10.09</time></p>
         </div>
@@ -1656,6 +1691,6 @@
         </a>
     </nav>
 
-    <script src="script.js?v=20261028a"></script>
+    <script src="script.js?v=20261127a"></script>
 </body>
 </html>

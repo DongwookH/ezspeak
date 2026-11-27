@@ -11,16 +11,36 @@
 import json
 import os
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 
 SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx5nP_Q7hM6oWC8KEw6NWQ4Yao4uTdFIDNMjcXRZPuV0dc_r7FRvKdlTSEE4CVdXXHl/exec"
 TG_TOKEN = os.environ.get("TG_TOKEN", "")
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "")
 
-FIELDS = [("name", "이름"), ("phone", "연락처"), ("gender", "성별"), ("prevStudy", "학습경험"),
+FIELDS = [("name", "이름"), ("phone", "연락처"), ("gender", "성별"), ("age", "나이"), ("prevStudy", "학습경험"),
           ("level", "레벨"), ("reason", "목적"), ("source", "유입경로"),
           ("contactMethod", "연락방법"), ("testDate", "희망 테스트 날짜"), ("testTime", "희망 테스트 시간"),
           ("request", "요청사항"), ("sourcePage", "유입 페이지")]
+
+
+KST = timezone(timedelta(hours=9))
+
+
+def _minor(data):
+    try:
+        return int(str(data.get("age", "")).strip()) < 14
+    except ValueError:
+        return False
+
+
+def validate(data):
+    """개인정보 동의 확인. 문제가 있으면 오류 문자열, 없으면 None."""
+    if data.get("privacyConsent") is not True:
+        return "consent required"
+    if _minor(data) and data.get("guardianConsent") is not True:
+        return "consent required"
+    return None
 
 
 def _post(url, payload, timeout=10):
@@ -51,6 +71,9 @@ def notify_telegram(data):
     if not chat_id:
         return "no-chat"
     lines = ["📩 이지스피크 상담신청"] + ["%s: %s" % (label, data.get(k) or "-") for k, label in FIELDS]
+    lines.append("개인정보 동의: 동의 (%s KST)" % datetime.now(KST).strftime("%Y-%m-%d %H:%M"))
+    if _minor(data):
+        lines.append("보호자 동의: 동의")
     return send_telegram(chat_id, "\n".join(lines))
 
 
@@ -88,6 +111,8 @@ class handler(BaseHTTPRequestHandler):
             return self._json(400, {"ok": False, "error": "bad json"})
         if not isinstance(data, dict) or not data.get("name") or not data.get("phone"):
             return self._json(400, {"ok": False, "error": "name/phone required"})
+        if validate(data):
+            return self._json(400, {"ok": False, "error": "consent required"})
         data = {k: str(data.get(k, ""))[:200 if k == "sourcePage" else 500] for k, _ in FIELDS}
 
         # 텔레그램을 먼저 보낸다: 느린 앱스 스크립트 때문에 함수가 끊겨도 알림(=신청 기록 백업)은 남는다
@@ -113,3 +138,11 @@ class handler(BaseHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+
+if __name__ == "__main__":  # 자체 점검: python3 api/lead.py (네트워크 호출 없음)
+    assert validate({"age": "30"}) == "consent required"
+    assert validate({"age": "10", "privacyConsent": True}) == "consent required"
+    assert validate({"age": "10", "privacyConsent": True, "guardianConsent": True}) is None
+    assert validate({"age": "30", "privacyConsent": True}) is None
+    print("lead self-check OK")
