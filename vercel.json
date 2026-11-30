@@ -115,10 +115,11 @@
       "has": [
         {
           "type": "query",
-          "key": "from"
+          "key": "from",
+          "value": "(?<v>.+)"
         }
       ],
-      "destination": "/",
+      "destination": "/?from=",
       "permanent": true
     },
     {
