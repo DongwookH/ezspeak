@@ -38,7 +38,7 @@ TB_CANONICAL = S.BASE_URL + TB_PREFIX
 TB_LABEL = "교재"
 DATA_PATH = os.path.join(S.DATA_DIR, "textbooks.json")
 
-# 상담 CTA 유입 슬러그 — /?from=textbooks#contact
+# 상담 CTA 유입 슬러그 (contact_href 인자, 현재 링크엔 미사용 — referrer 로 기록)
 SRC = "textbooks"
 
 TYPE_ORDER = {"self": 0, "partner": 1}  # 나머지(unverified 등)는 2

@@ -94,7 +94,9 @@
     if (referrer) {
       try {
         const u = new URL(referrer);
-        return u.origin === origin ? u.pathname : u.hostname;
+        /* 같은 사이트면 'region/gangnam-gu' 형식 (예전 ?from= 값과 동일) */
+        if (u.origin === origin) return u.pathname.replace(/^\/+|\/+$/g, '') || 'home';
+        return u.hostname;
       } catch (_) { /* 잘못된 referrer는 direct로 */ }
     }
     return 'direct';

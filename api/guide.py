@@ -33,7 +33,7 @@ GUIDE_CANONICAL = S.BASE_URL + GUIDE_PREFIX
 GUIDE_LABEL = "영어회화 가이드"
 DATA_PATH = os.path.join(S.DATA_DIR, "guides.json")
 
-# 상담 CTA 유입 슬러그 — /?from=guide#contact (script.js 가 상담폼 hidden 에 넣는다)
+# 상담 CTA 유입 슬러그 (contact_href 인자, 현재 링크엔 미사용 — referrer 로 기록)
 SRC = "guide"
 
 _GUIDES = None

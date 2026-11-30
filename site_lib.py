@@ -62,7 +62,7 @@ BUSINESS_PHONE = "010-2311-6543"
 BUSINESS_EMAIL = "ft9990@naver.com"
 
 # 캐시버스팅 버전 (index.html 과 동일하게 유지)
-ASSET_VER = "20261127a"
+ASSET_VER = "20261130a"
 
 # 경로
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -800,10 +800,9 @@ def head_common():
 
 
 def contact_href(src=None):
-    """상담 CTA 링크. src(유입 슬러그)가 있으면 /?from={src}#contact.
-    메인 script.js 가 from 쿼리를 읽어 상담폼 hidden 필드에 넣는다 (형식 변경 금지).
-    canonical·sitemap·JSON-LD 에는 쓰지 않는다 — 링크 href 전용."""
-    return "/?from=%s#contact" % src if src else "/#contact"
+    """상담 CTA 링크. 항상 /#contact — ?from= 쿼리를 붙이면 네이버가 메인과 제목이 같은
+    문서 수천 개로 수집한다(2026-11 중복 제목 1.4천). 유입 페이지는 script.js 가 referrer 로 기록."""
+    return "/#contact"
 
 
 def header_html(src=None):
@@ -2215,7 +2214,7 @@ if __name__ == "__main__":
                       ("판교(으)로", "판교로"), ("분당이(가)", "분당이"), ("EZ은(는)", "EZ은")):
         assert josa(src) == want, "%s -> %s (기대 %s)" % (src, josa(src), want)
     # 상담 CTA 유입 슬러그
-    assert contact_href("sillim-dong") == "/?from=sillim-dong#contact" and contact_href() == "/#contact"
+    assert contact_href("sillim-dong") == "/#contact" and contact_href() == "/#contact"
     assert "100%%" not in render_rss(s)
     assert s.hub_page().count("<dt>") >= 8
     # 대상별 블록: 3개 모두 렌더되고, 지역명이 소제목에 들어간다
