@@ -453,6 +453,11 @@ class Pools:
         self.audience = data.get("audience_blocks") or {}
         # 정규 교재 섹션 문구 — 제목 인덱스("0".."6") 별 {heading, lead} 변형.
         self.textbook_leads = data.get("textbook_leads") or {}
+        # 스토리형 레이아웃 문구 — 제목 인덱스("0".."6") 별 {answer, sections[6]{h, p[], after[]}, cta, faq}.
+        #   문단 안의 [[...]] 는 그 단계의 핵심 문장(형광 표시). visual{example, cards[3], planner[3], library, level} 은
+        #   시각 요소의 설명 문장(변형별), story_common 은 7종이 함께 쓰는 고정 라벨.
+        self.story = data.get("story") or {}
+        self.story_common = data.get("story_common") or {}
 
 
 def load_pools(path):
@@ -1136,7 +1141,8 @@ REGION_INLINE_CSS = """    <style>
 # JSON-LD @graph (seo_spec.md 5.3)
 # ---------------------------------------------------------------------------
 
-def build_jsonld(ctx, canonical, title, desc, crumb_items, faqs, og_image=None, extra_nodes=None):
+def build_jsonld(ctx, canonical, title, desc, crumb_items, faqs, og_image=None, extra_nodes=None,
+                 modified=None):
     keyword = ctx["keyword"]
     business_id = BASE_URL + "/#business"
     website_id = BASE_URL + "/#website"
@@ -1184,7 +1190,7 @@ def build_jsonld(ctx, canonical, title, desc, crumb_items, faqs, og_image=None, 
             "description": desc,
             "inLanguage": "ko",
             "datePublished": PUBLISHED_DATE_ISO,
-            "dateModified": BUILD_DATE_ISO,
+            "dateModified": modified or BUILD_DATE_ISO,
             "about": {"@id": business_id},
             "isPartOf": {"@id": website_id},
             "author": {"@id": business_id},
@@ -1233,6 +1239,199 @@ def build_jsonld(ctx, canonical, title, desc, crumb_items, faqs, og_image=None, 
 # 지역 페이지 렌더링
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# 스토리형 레이아웃 (파일럿) — 여기 적힌 슬러그만 "공감 → 통념 뒤집기 → 해결 → 이지스피크 방식
+#   → 플래너 → 진단 → CTA" 순서로 렌더한다. 롤백 = 슬러그 삭제. 나머지 페이지는 기존과 바이트 단위로 같다.
+#   문구는 seo_pools.json 의 "story"(제목 인덱스별 7종) — 제목이 던진 질문에 본문이 답하도록 제목 해시를 공유한다.
+# ---------------------------------------------------------------------------
+STORY_SLUGS = {"pohang", "pohang-si"}
+# 스토리 페이지의 실제 본문 수정일 (JSON-LD dateModified · 화면 '최종 업데이트' · sitemap lastmod 공용)
+STORY_UPDATED = max(BUILD_DATE_ISO, "2026-12-06")
+# 지역 한 줄 메모 (선택) — 운영자가 직접 확인해 준 내용만 적는다. 없는 지역은 그냥 생략된다.
+STORY_LOCAL_NOTES = {
+    # 수업 시간 카드 바로 아래에 붙는다 — 시간(6시~11시 30분)은 카드가 말하므로 여기서 반복하지 않는다.
+    "pohang": "포항에서 교대 근무를 하는 분도 근무 시간에 맞춰 이 안에서 편한 때를 고를 수 있습니다.",
+    "pohang-si": "포항시에서 교대로 근무하는 직장인도 일하는 시간을 피해 수업 시간을 잡을 수 있어요.",
+}
+# 스토리 페이지 핵심 정보 표 — 본문에서 말한 사실을 라벨-값으로 한 번 더 (화면 = 본문 일치)
+#   레벨테스트(약 10분)는 무료 상담(온라인 약 40~50분) 안에 포함된다 — 둘을 섞어 쓰지 않는다.
+STORY_LEVEL_FACT = "무료 · 약 10분 · 온라인 진행 · 말하기 유창성·듣기 이해도·어휘력·문법 정확도·발음 5가지 영역 (약 40~50분 무료 상담에 포함)"
+STORY_FACTS = [
+    ("수업 시간", "오전 6시 ~ 밤 11시 30분"),
+    ("강사", "전원 명문대 출신 · ESL 자격증 보유"),
+    ("학습 관리", "학생마다 한국인 플래너 배정 (학습 계획·과제 관리)"),
+    ("전자도서관", "원서 약 2,200권 + 원어민 음성 (쉐도잉·리스닝·딕테이션)"),
+]
+
+STORY_INLINE_CSS = """
+    <style>
+        /* 스토리형 레이아웃 전용 (STORY_SLUGS 페이지에만 실린다) */
+        .st-step { padding: clamp(34px, 6vw, 58px) 0; }
+        .st-step:first-child { padding-top: 26px; }
+        .st-step:nth-child(even) { background: var(--paper-2); }
+        .st-col { max-width: 720px; }
+        .st-eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+            font-size: 13px; font-weight: 700; color: var(--blue-deep); }
+        .st-eyebrow b { font-size: 12px; font-weight: 800; color: #fff; background: var(--blue);
+            border-radius: var(--r-sm); padding: 2px 7px; font-variant-numeric: tabular-nums; }
+        .st-step h2 { font-family: var(--font-body); font-weight: 800; color: var(--ink);
+            font-size: clamp(21px, 4.6vw, 27px); line-height: 1.36; letter-spacing: -.02em; word-break: keep-all; }
+        .st-p { margin-top: 15px; color: var(--ink-2); font-size: clamp(16px, 2.3vw, 17px);
+            line-height: 1.85; word-break: keep-all; }
+        .st-key { background: linear-gradient(transparent 56%, #CFE4F7 56%); color: var(--ink);
+            font-weight: 700; padding: 0 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+        .st-label { font-size: 13px; font-weight: 700; color: var(--ink-2); word-break: keep-all; }
+        .st-chips { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+        .st-chips li { display: inline-flex; align-items: center; gap: 8px; }
+        .st-chips .pill { color: var(--ink); font-weight: 700; padding: 7px 12px; }
+        .st-chips--flow li + li::before { content: "→"; color: var(--ink-3); font-weight: 700; }
+
+        /* 02 원인 — 순서 비교 + 예문 말풍선 */
+        .st-order { margin-top: 20px; display: grid; gap: 12px; }
+        .st-order-row { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 16px; }
+        .st-order-row:first-child { border-color: var(--blue); }
+        .st-order-row:first-child .pill { background: var(--blue-tint); border-color: var(--blue-tint); color: var(--blue-deep); }
+        .st-order-row:last-child li:last-child .pill { background: var(--ink); border-color: var(--ink); color: #fff; }
+        .st-ex { margin: 22px 0 0; }
+        .st-bubble { position: relative; display: inline-block; margin: 0; padding: 13px 18px;
+            background: var(--blue); color: #fff; font-size: clamp(18px, 4.4vw, 22px); font-weight: 700;
+            line-height: 1.4; border-radius: var(--r-lg) var(--r-lg) var(--r-lg) 4px; }
+        .st-ex figcaption { margin-top: 10px; color: var(--ink-2); font-size: 15px; line-height: 1.7; word-break: keep-all; }
+        .st-ex figcaption strong { display: block; color: var(--ink); font-size: 16px; }
+
+        /* 04 수업 — 사실 카드 3장 + 지역 메모 */
+        .st-cards { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 10px; }
+        .st-cards li { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
+            padding: 16px; display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: start; }
+        .st-cards svg { grid-row: span 2; width: 34px; height: 34px; padding: 7px; color: var(--blue);
+            background: var(--blue-tint); border-radius: var(--r-sm); }
+        .st-cards strong { color: var(--ink); font-size: 16px; line-height: 1.4; word-break: keep-all; }
+        .st-cards span { margin-top: 4px; color: var(--ink-2); font-size: 14.5px; line-height: 1.65; word-break: keep-all; }
+        .st-note { margin-top: 12px; padding: 12px 14px; border-left: 3px solid var(--orange);
+            background: #fff; border-radius: 0 var(--r-sm) var(--r-sm) 0;
+            color: var(--ink); font-size: 15px; line-height: 1.7; word-break: keep-all; }
+
+        /* 05 관리 — 플래너 체크리스트 + 전자도서관 */
+        .st-duo { margin-top: 20px; display: grid; gap: 10px; }
+        .st-box { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; }
+        .st-check { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+        .st-check li { position: relative; padding-left: 28px; color: var(--ink); font-size: 15.5px;
+            font-weight: 600; line-height: 1.5; word-break: keep-all; }
+        .st-check li::before { content: "✓"; position: absolute; left: 0; top: 1px; width: 20px; height: 20px;
+            display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff;
+            background: var(--blue); border-radius: 50%; }
+        .st-stat { margin-top: 8px; color: var(--blue-deep); font-size: clamp(24px, 6vw, 30px); font-weight: 800;
+            line-height: 1.25; letter-spacing: -.02em; word-break: keep-all; }
+        .st-stat span { display: block; margin-top: 2px; color: var(--ink); font-size: 16px; font-weight: 700; letter-spacing: 0; }
+        .st-box .st-chips { margin-top: 12px; }
+
+        /* 06 진단 — 5가지 영역 타일 + 한 줄 요약 */
+        .st-level { margin-top: 20px; }
+        .st-strip { margin: 0 0 14px; padding: 12px 16px; background: var(--blue-deep); color: #fff; border-radius: var(--r-md); }
+        .st-strip ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 0;
+            font-size: 15.5px; font-weight: 700; }
+        .st-strip li + li::before { content: "·"; margin: 0 9px; opacity: .6; }
+        .st-strip p { margin-top: 4px; font-size: 14px; color: #DCEBF9; }
+        .st-cap { margin-top: 12px; color: var(--ink-2); font-size: 14.5px; line-height: 1.65; word-break: keep-all; }
+        .st-tiles { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px;
+            grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        .st-tiles li { background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--blue);
+            border-radius: var(--r-sm); padding: 11px 2px; display: grid; place-items: center; text-align: center;
+            color: var(--ink); font-size: clamp(13px, 3.6vw, 15.5px); font-weight: 800; line-height: 1.35; word-break: keep-all; }
+
+        .st-cta { padding: clamp(28px, 5vw, 44px) 0 0; }
+        .st-cta .rg-inline-cta { padding: 0; }
+        @media (min-width: 760px) {
+            .st-cards { grid-template-columns: repeat(3, 1fr); }
+            .st-cards li { grid-template-columns: 1fr; row-gap: 10px; }
+            .st-cards svg { grid-row: auto; }
+            .st-cards span { margin-top: 0; }
+            .st-duo { grid-template-columns: 1fr 1fr; }
+        }
+    </style>"""
+
+# 04 수업 카드 아이콘 (장식 — aria-hidden): 대화 / 자격 / 시계
+_ST_ICONS = ('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+             '<circle cx="12" cy="8" r="6"/><path d="M15.5 12.9 17 22l-5-3-5 3 1.5-9.1"/>',
+             '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')
+
+
+def story_for(pools, ctx):
+    """스토리형 대상 페이지면 제목 인덱스에 맞는 스토리(치환 완료), 아니면 None."""
+    slug = slug_of(ctx["keyword"])
+    v = pools.story.get(str(title_index_for(pools, ctx))) if slug in STORY_SLUGS else None
+    if not v or not pools.story_common:
+        return None
+    sections = [{"h": fmt(sec["h"], ctx), "p": [fmt(p, ctx) for p in sec["p"]],
+                 "after": [fmt(p, ctx) for p in sec.get("after", [])]} for sec in v["sections"]]
+    vis = {k: [fmt(t, ctx) for t in x] if isinstance(x, list) else fmt(x, ctx) for k, x in v["visual"].items()}
+    return {"answer": fmt(v["answer"], ctx), "sections": sections, "note": STORY_LOCAL_NOTES.get(slug), "visual": vis,
+            "cta": {k: fmt(t, ctx) for k, t in v["cta"].items()},
+            "faq": {k: fmt(t, ctx) for k, t in v["faq"].items()}}
+
+
+def _st_ps(paras):
+    """문단들. [[...]] = 그 단계에서 놓치면 안 되는 문장 -> <mark>."""
+    return "".join('\n                    <p class="st-p">%s</p>'
+                   % esc(p).replace("[[", '<mark class="st-key">').replace("]]", "</mark>") for p in paras)
+
+
+def _st_list(tag, cls, items, pill=True):
+    li = '<li><span class="pill">%s</span></li>' if pill else "<li>%s</li>"
+    return '<%s class="%s">%s</%s>' % (tag, cls, "".join(li % esc(i) for i in items), tag)
+
+
+def story_section_html(story, c, contact):
+    """스토리 6단계(번호 라벨 + h2 + 짧은 문단 + 단계별 시각 요소) + 상담 CTA.
+    시각 요소도 전부 서버 렌더 텍스트다 (목록은 ul/ol, 화살표·체크는 CSS 장식)."""
+    ex, lib, lv, vis = c["example"], c["library"], c["level"], story["visual"]
+    order = "".join('<div class="st-order-row"><p class="st-label">%s</p>%s</div>'
+                    % (esc(r["label"]), _st_list("ol", "st-chips st-chips--flow", r["steps"])) for r in c["order"])
+    cards = "".join('<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+                    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>'
+                    '<strong>%s</strong><span>%s</span></li>' % (icon, esc(t), esc(desc))
+                    for icon, t, desc in zip(_ST_ICONS, c["cards"], vis["cards"]))
+    note = '\n                    <p class="st-note">%s</p>' % esc(story["note"]) if story.get("note") else ""
+    visuals = {   # 단계 번호(0부터) -> 그 단계의 시각 요소
+        1: '<div class="st-order">%s</div>\n                    <figure class="st-ex"><p class="st-bubble" lang="en">'
+           '%s</p><figcaption><strong>%s</strong> %s</figcaption></figure>'
+           % (order, esc(ex["quote"]), esc(ex["caption"]), esc(vis["example"])),
+        3: '<ul class="st-cards">%s</ul>%s' % (cards, note),
+        4: '<div class="st-duo"><div class="st-box"><p class="st-label">%s</p>%s</div>'
+           '<div class="st-box"><p class="st-label">%s</p><p class="st-stat">%s <span>%s</span></p>%s'
+           '<p class="st-cap">%s</p></div></div>'
+           % (esc(c["planner"]), _st_list("ul", "st-check", vis["planner"], pill=False),
+              esc(lib["label"]), esc(lib["stat"]), esc(lib["plus"]), _st_list("ul", "st-chips", lib["uses"]),
+              esc(vis["library"])),
+        5: '<div class="st-level"><div class="st-strip">%s<p>%s</p></div><p class="st-label">%s</p>%s</div>'
+           % (_st_list("ul", "st-strip-list", lv["strip"], pill=False), esc(lv["sub"]), esc(vis["level"]),
+              _st_list("ul", "st-tiles", lv["areas"], pill=False)),
+    }
+    steps = "".join(f"""
+            <section class="st-step">
+                <div class="container"><div class="st-col">
+                    <p class="st-eyebrow"><b>{i + 1:02d}</b> {esc(c["steps"][i])}</p>
+                    <h2>{esc(sec["h"])}</h2>{_st_ps(sec["p"])}{(chr(10) + " " * 20 + visuals[i]) if i in visuals else ""}{_st_ps(sec["after"])}
+                </div></div>
+            </section>""" for i, sec in enumerate(story["sections"]))
+    return f"""
+        <div class="rg-story">{steps}
+            <div class="st-cta">
+                <div class="container"><div class="st-col">
+                    <div class="rg-inline-cta">
+                        <div class="rg-inline-cta-inner">
+                            <p><strong>{esc(story['cta']['title'])}</strong>{esc(story['cta']['text'])}</p>
+                            <div class="rg-inline-cta-actions">
+                                <a href="{contact}" class="btn btn--solid">무료 레벨테스트 신청</a>
+                                <a href="/#pricing" class="rg-inline-link">수강료 표 보기</a>
+                            </div>
+                        </div>
+                    </div>
+                </div></div>
+            </div>
+        </div>"""
+
+
 TIMELINE_STEPS = [
     ("01", "1:1 원어민 온라인 회화 수업",
      "원어민 강사와 1:1로 진행하는 맞춤 회화 수업으로 {kw} 지역 수강생의 실전 스피킹 실력을 키웁니다. 정해진 교재를 읽는 방식이 아니라 실제 상황을 가정한 대화 중심이며, 모든 수업은 실시간 화상으로 진행됩니다."),
@@ -1262,6 +1461,10 @@ def render_region_page(kw, ctx, pools, keyword_set, children, siblings):
     audiences = audience_blocks_for(pools, ctx)
     faqs = faq_for(pools, ctx, count=5)
     cta = cta_copy(ctx)
+    story = story_for(pools, ctx)   # STORY_SLUGS 만 dict, 나머지는 None (기존 레이아웃 그대로)
+    if story:
+        # 제목 질문의 직답을 FAQ 2번째로 (1번째는 수강료 고정). 화면 FAQ 와 FAQPage 가 같은 목록을 쓴다.
+        faqs.insert(1, story["faq"])
 
     toks = rep_tokens(kw)
 
@@ -1288,7 +1491,8 @@ def render_region_page(kw, ctx, pools, keyword_set, children, siblings):
     crumb_html = "\n".join("                    " + x for x in crumb_html_items)
 
     jsonld = build_jsonld(ctx, canonical, title, desc, crumb, faqs, og_image,
-                          extra_nodes=[n for n in [textbook_itemlist_ld(pools, ctx, canonical)] if n])
+                          extra_nodes=[n for n in [textbook_itemlist_ld(pools, ctx, canonical)] if n],
+                          modified=STORY_UPDATED if story else None)
 
     # ---- 커리큘럼 타임라인 ----
     steps_html = []
@@ -1335,13 +1539,23 @@ def render_region_page(kw, ctx, pools, keyword_set, children, siblings):
         </section>"""
 
     # ---- 정규 교재 (제목이 겨냥한 고민 -> 그 과정의 교재 1권, 표지+속지) ----
-    textbook_section = textbook_section_html(pools, ctx, with_lead=False)
+    textbook_section = textbook_section_html(pools, ctx, with_lead=bool(story))
     # 첫 화면 = 검색 제목이 던진 질문 + 그 답 (제목과 첫 화면 메시지 일치)
     hook = title.split(", ", 1)[1] if ", " in title else ""
     hero_lead = None
     picked = textbooks_for(pools, ctx)
     if picked:
         hero_lead = (textbook_lead_for(pools, ctx, picked[0]) or {}).get("lead")
+    level_fact, facts_extra, story_css, updated = "무료 · 약 10분 · 온라인 진행", "", "", BUILD_DATE_DOT
+    if story:
+        # 첫 문단 = 제목 질문의 직답, 그 아래 스토리. 교재 문구는 교재 섹션으로 내려간다(with_lead).
+        hero_lead = story["answer"]
+        textbook_section = story_section_html(story, pools.story_common, contact) + textbook_section
+        level_fact = STORY_LEVEL_FACT
+        facts_extra = "".join(f"""
+                    <div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>""" for k, v in STORY_FACTS)
+        story_css = STORY_INLINE_CSS
+        updated = STORY_UPDATED.replace("-", ".")
 
     # ---- FAQ ----
     faq_html = []
@@ -1408,6 +1622,47 @@ def render_region_page(kw, ctx, pools, keyword_set, children, siblings):
             </div>
         </section>"""
 
+    # ---- 시작 안내 · 커리큘럼 · 수강 안내 — 스토리 페이지에서는 스토리 4~6단계가 대신한다 ----
+    mid_sections = "" if story else f"""
+        <section class="section">
+            <div class="container">
+                <div class="section-head">
+                    <span class="eyebrow">동네 안내</span>
+                    <h2 class="section-title">{esc(keyword)}에서 영어회화,<br>이렇게 시작하세요</h2>
+                </div>
+                <div class="rg-prose">
+                    <p>{esc(intro)}</p>
+                    <p>{esc(local_intro)}</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="rg-dark section">
+            <div class="container">
+                <div class="section-head">
+                    <span class="eyebrow">수업 운영</span>
+                    <h2 class="section-title">이지스피크 {esc(keyword)}<br>커리큘럼 &amp; 운영 방식</h2>
+                    <p class="section-sub">{esc(curlead)}</p>
+                </div>
+                <div class="timeline">
+{steps_html}
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="section-head">
+                    <span class="eyebrow">수강 안내</span>
+                    <h2 class="section-title">{esc(keyword)} 영어학원<br>수강 안내</h2>
+                    <p class="section-sub">{esc(keyword)} 지역 학습자가 자주 확인하는 실질 정보를 정리했습니다.</p>
+                </div>
+                <div class="rg-blocks card-grid">
+{blocks_html}
+                </div>
+            </div>
+        </section>"""
+
     doc = f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -1425,7 +1680,7 @@ def render_region_page(kw, ctx, pools, keyword_set, children, siblings):
     <meta property="og:locale" content="ko_KR">
 
 {head_common()}
-{REGION_INLINE_CSS}
+{REGION_INLINE_CSS}{story_css}
 
     <script type="application/ld+json">
 {jsonld}
@@ -1467,52 +1722,14 @@ def render_region_page(kw, ctx, pools, keyword_set, children, siblings):
                     <div><dt>수업 횟수</dt><dd>주 1~5회 중 선택</dd></div>
                     <div><dt>수강 대상</dt><dd>유아·초등·중등·성인 전 연령</dd></div>
                     <div><dt>운영 과정</dt><dd>일상영어회화 · 비즈니스 · 여행영어 · 시사토론 · 중등교과 · 키즈영어 · 문법어휘</dd></div>
-                    <div><dt>레벨테스트</dt><dd>무료 · 약 10분 · 온라인 진행</dd></div>
+                    <div><dt>레벨테스트</dt><dd>{level_fact}</dd></div>
                     <div><dt>수강료</dt><dd>1개월 주 2회 25분 25만 원 · 3개월 이상 월 14.5만 원부터 · <a href="/#pricing">수강료 표 보기</a></dd></div>
                     <div><dt>수강 지역</dt><dd>{esc(keyword)} 포함 전국 어디서나 (인터넷만 있으면 수강 가능)</dd></div>
-                    <div><dt>상담 방법</dt><dd>홈페이지 상담 폼 · 이메일</dd></div>
+                    <div><dt>상담 방법</dt><dd>홈페이지 상담 폼 · 이메일</dd></div>{facts_extra}
                 </dl>
             </div>
         </section>
-
-        <section class="section">
-            <div class="container">
-                <div class="section-head">
-                    <span class="eyebrow">동네 안내</span>
-                    <h2 class="section-title">{esc(keyword)}에서 영어회화,<br>이렇게 시작하세요</h2>
-                </div>
-                <div class="rg-prose">
-                    <p>{esc(intro)}</p>
-                    <p>{esc(local_intro)}</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="rg-dark section">
-            <div class="container">
-                <div class="section-head">
-                    <span class="eyebrow">수업 운영</span>
-                    <h2 class="section-title">이지스피크 {esc(keyword)}<br>커리큘럼 &amp; 운영 방식</h2>
-                    <p class="section-sub">{esc(curlead)}</p>
-                </div>
-                <div class="timeline">
-{steps_html}
-                </div>
-            </div>
-        </section>
-
-        <section class="section">
-            <div class="container">
-                <div class="section-head">
-                    <span class="eyebrow">수강 안내</span>
-                    <h2 class="section-title">{esc(keyword)} 영어학원<br>수강 안내</h2>
-                    <p class="section-sub">{esc(keyword)} 지역 학습자가 자주 확인하는 실질 정보를 정리했습니다.</p>
-                </div>
-                <div class="rg-blocks card-grid">
-{blocks_html}
-                </div>
-            </div>
-        </section>
+{mid_sections}
 {audience_section}
 
         <section class="rg-inline-cta">
@@ -1551,7 +1768,7 @@ def render_region_page(kw, ctx, pools, keyword_set, children, siblings):
         </section>
     </main>
 
-    <div class="container"><p class="rg-updated">최종 업데이트: {BUILD_DATE_DOT}</p></div>
+    <div class="container"><p class="rg-updated">최종 업데이트: {updated}</p></div>
 
 {footer_html(src)}
 {PAGE_SCRIPT}
@@ -1865,8 +2082,10 @@ def render_sitemap(keywords):
         urls.append(canonical_of(kw["keyword"] if isinstance(kw, dict) else kw))
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    story_urls = {BASE_URL + REGION_PREFIX + "/" + slug for slug in STORY_SLUGS}
     for u in urls:
-        lines.append("  <url><loc>%s</loc><lastmod>%s</lastmod></url>" % (esc(u), BUILD_DATE_ISO))
+        lines.append("  <url><loc>%s</loc><lastmod>%s</lastmod></url>"
+                     % (esc(u), STORY_UPDATED if u in story_urls else BUILD_DATE_ISO))
     lines.append("</urlset>")
     return "\n".join(lines) + "\n"
 
@@ -2258,6 +2477,38 @@ if __name__ == "__main__":
     assert len(leads) == len(s.pools.titles) and min(len(v) for v in leads.values()) >= 2, leads
     # 같은 제목이라도 지역마다 교재 구성이 달라야 한다
     assert len(combos) >= 40, "교재 조합이 너무 적다: %d" % len(combos)
+    # 스토리형 레이아웃: 풀은 제목 7종 모두 6단계, 대상 슬러그만 스토리로 렌더, 나머지는 기존 구조 그대로
+    assert sorted(s.pools.story) == [str(i) for i in range(len(s.pools.titles))]
+    assert all(len(v["sections"]) == 6 and len(v["answer"]) <= 90 for v in s.pools.story.values())
+    # 단계마다 핵심 문장([[...]]) 정확히 1개, 시각 요소 앞 문단은 2개 이하
+    assert all(sum(p.count("[[") for p in sec["p"] + sec.get("after", [])) == 1 and len(sec["p"]) <= 2
+               for v in s.pools.story.values() for sec in v["sections"])
+    assert len(s.pools.story_common["steps"]) == 6
+    assert s.pools.story_common["level"]["areas"] == ["말하기 유창성", "듣기 이해도", "어휘력", "문법 정확도", "발음"]
+    assert "이해력" not in json.dumps(s.pools.story, ensure_ascii=False) and "듣기·말하기·발음" not in json.dumps(s.pools.story, ensure_ascii=False)
+    assert all(len(v["visual"]["cards"]) == len(v["visual"]["planner"]) == 3 for v in s.pools.story.values())
+    # 레벨테스트는 약 10분, 40~50분은 무료 상담 전체 — "40~50분" 은 반드시 "상담" 과 같은 문장에 나온다
+    for text in re.findall(r'"([^"]*40~50분[^"]*)"', json.dumps([s.pools.story, STORY_LEVEL_FACT], ensure_ascii=False)):
+        assert all("상담" in sent for sent in re.split(r"(?<=[.?!])\s", text) if "40~50분" in sent), text
+    assert not re.search("저스트|JUST|웅진|NVEC|앤보임|자체 제작|카카오|전화|1위|보장", json.dumps(s.pools.story_common, ensure_ascii=False))
+    assert not re.search("저스트|JUST|웅진|NVEC|앤보임|자체 제작|카카오|전화|1위|보장", json.dumps(s.pools.story, ensure_ascii=False))
+    for slug in STORY_SLUGS:
+        page = s.region_page_by_slug(slug)
+        sec = page[page.index('class="rg-story"'):page.index('class="book-slider"')]
+        assert sec.count("<h2>") == sec.count('class="st-step"') == sec.count('class="st-key"') == 6, slug
+        assert 'href="/#contact"' in sec and "[[" not in page and "]]" not in sec, slug
+        for cls, n in (("st-order-row", 2), ("st-bubble", 1), ("st-cards", 1), ("st-note", 1),
+                       ("st-check", 1), ("st-stat", 1), ("st-cap", 1), ("st-tiles", 1), ("st-strip", 1)):
+            assert sec.count('class="%s"' % cls) == n, (slug, cls)
+        assert page.count("<h1") == 1 and page.index('class="rg-hero"') < page.index('class="rg-story"'), slug
+        assert "레벨테스트 약 10분 포함" in sec and "40~50분 동안" not in page, slug
+        assert 'class="timeline__step"' not in page and 'href="/#pricing"' in page, slug
+        ld = json.loads(re.search(r'<script type="application/ld\+json">([\s\S]*?)</script>', page).group(1))
+        faq = next(n for n in ld["@graph"] if n["@type"] == "FAQPage")["mainEntity"]
+        assert len(faq) == page.count("<summary>") - page.count('class="rg-more"') == 6, slug
+        assert all(esc(q["name"]) in page and esc(q["acceptedAnswer"]["text"]) in page for q in faq), slug
+    page = s.region_page("신림동")
+    assert "rg-story" not in page and page.count('class="timeline__step"') == 3 and "이렇게 시작하세요" in page
     # 사이트맵: guides.json 이 없어도 예외 없이, 있으면 /guide 와 /guide/{slug} 포함
     sm = render_sitemap(s.all_pages[:3])
     assert sm.startswith("<?xml") and ("<loc>%s/guide</loc>" % BASE_URL in sm) == bool(guide_slugs())
