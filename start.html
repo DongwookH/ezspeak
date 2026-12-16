@@ -85,9 +85,25 @@
   #sticky-cta { transition: transform 250ms ease, visibility 250ms; }
   #sticky-cta.cta-hidden { transform: translateY(110%); visibility: hidden; }
 </style>
+<!-- Meta Pixel (광고 랜딩 전용) -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1176366941960030');
+fbq('track', 'PageView');
+</script>
 </head>
 
 <body class="font-sans">
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
+/></noscript>
 
 <!-- 닫힌 랜딩: 메뉴·푸터 링크·다른 페이지 링크 없음. 로고는 링크 아님 -->
 <div class="flex justify-center py-2.5 border-b border-brand-line-soft">
@@ -1236,7 +1252,7 @@
         });
       })
       .then(function () {
-        /* 이지스피크 Meta Pixel을 <head>에 넣으면 여기서 Lead 이벤트가 나갑니다 (지금은 fbq가 없어 아무 일도 안 함) */
+        /* 전송 성공(ok:true) 때만 Meta Pixel Lead 이벤트 */
         if (!leadTracked && window.fbq) { leadTracked = true; window.fbq('track', 'Lead'); }
         form.parentElement.innerHTML =
           '<div class="text-center py-10" role="status">' +
