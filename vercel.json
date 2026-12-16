@@ -29,6 +29,10 @@
   ],
   "rewrites": [
     {
+      "source": "/start",
+      "destination": "/start.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
