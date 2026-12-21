@@ -28,8 +28,11 @@ KST = timezone(timedelta(hours=9))
 
 
 def _minor(data):
+    age = str(data.get("age", "")).strip()
+    if age == "14세 미만":  # /start 폼은 나이대 선택형
+        return True
     try:
-        return int(str(data.get("age", "")).strip()) < 14
+        return int(age) < 14
     except ValueError:
         return False
 
@@ -145,4 +148,6 @@ if __name__ == "__main__":  # 자체 점검: python3 api/lead.py (네트워크 �
     assert validate({"age": "10", "privacyConsent": True}) == "consent required"
     assert validate({"age": "10", "privacyConsent": True, "guardianConsent": True}) is None
     assert validate({"age": "30", "privacyConsent": True}) is None
+    assert validate({"age": "14세 미만", "privacyConsent": True}) == "consent required"
+    assert validate({"age": "20대", "privacyConsent": True}) is None
     print("lead self-check OK")

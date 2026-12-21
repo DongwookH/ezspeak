@@ -956,10 +956,11 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
     <li><span class="steps-n" aria-hidden="true">3</span>원어민 레벨테스트 + 상담</li>
   </ol>
 
-  <!-- 상담 신청 폼: 이지스피크 메인(index.html #consultForm)과 같은 항목·같은 /api/lead 페이로드 -->
+  <!-- 상담 신청 폼: 광고 유입용 축소판(필수 3·선택 3). 같은 /api/lead 페이로드, 뺀 항목은 빈 값 -->
   <section id="consulting" class="bg-brand-sky-light py-14 md:py-20 mt-10">
     <div class="max-w-[1100px] mx-auto px-5 md:px-8 text-center">
-      <h2 class="font-bold text-[1.6rem] md:text-[2.2rem] leading-[1.25] tracking-tight text-brand-ink">무료 상담 신청</h2>
+      <h2 class="font-bold text-[1.6rem] md:text-[2.2rem] leading-[1.25] tracking-tight text-brand-ink">무료 상담·레벨테스트 신청</h2>
+      <p class="mt-3 text-[13.5px] leading-relaxed text-brand-text-sub">수업은 월~토 오전 6시~밤 11시 30분,<br class="sm:hidden" /> 상담 연락은 월~토 10:00~22:00에 드립니다.</p>
 
     <div class="mt-12 bg-white rounded-[24px] border border-brand-line shadow-soft p-6 md:p-10 max-w-[760px] mx-auto text-left">
       <form id="consult-form" novalidate>
@@ -980,17 +981,17 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
           </div>
 
           <div>
-            <label for="cf-gender" class="block text-[13px] font-bold text-brand-ink mb-1.5">성별 <span class="text-brand-sky-deep">*</span></label>
-            <select id="cf-gender" name="gender" class="w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-[14px] text-brand-ink focus:outline-none focus:border-brand-sky-dark focus:ring-2 focus:ring-brand-sky-dark/20 transition">
+            <label for="cf-age" class="block text-[13px] font-bold text-brand-ink mb-1.5">나이 <span class="text-brand-sky-deep">*</span> <span class="font-medium text-brand-text-sub">자녀 수강 시 자녀 나이</span></label>
+            <select id="cf-age" name="age" class="w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-[14px] text-brand-ink focus:outline-none focus:border-brand-sky-dark focus:ring-2 focus:ring-brand-sky-dark/20 transition">
               <option value="" disabled selected>선택해주세요</option>
-              <option value="male">남성</option>
-              <option value="female">여성</option>
+              <option>14세 미만</option>
+              <option>14~19세</option>
+              <option>20대</option>
+              <option>30대</option>
+              <option>40대</option>
+              <option>50대</option>
+              <option>60대 이상</option>
             </select>
-          </div>
-
-          <div>
-            <label for="cf-age" class="block text-[13px] font-bold text-brand-ink mb-1.5">나이 <span class="text-brand-sky-deep">*</span></label>
-            <input id="cf-age" type="number" name="age" min="3" max="99" inputmode="numeric" placeholder="예: 35 (자녀 수강 시 자녀 나이)" class="w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-[14px] text-brand-ink placeholder:text-brand-text-mute focus:outline-none focus:border-brand-sky-dark focus:ring-2 focus:ring-brand-sky-dark/20 transition" />
           </div>
 
           <!-- 만 14세 미만이면 표시 (문구는 메인 상담 폼과 동일) -->
@@ -1003,9 +1004,9 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
           </div>
 
           <div>
-            <label for="cf-level" class="block text-[13px] font-bold text-brand-ink mb-1.5">현재 나의 영어실력은? <span class="text-brand-sky-deep">*</span></label>
+            <label for="cf-level" class="block text-[13px] font-bold text-brand-ink mb-1.5">현재 나의 영어실력은? <span class="font-medium text-brand-text-sub">(선택)</span></label>
             <select id="cf-level" name="level" class="w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-[14px] text-brand-ink focus:outline-none focus:border-brand-sky-dark focus:ring-2 focus:ring-brand-sky-dark/20 transition">
-              <option value="" disabled selected>선택해주세요</option>
+              <option value="" selected>상담 때 확인할게요</option>
               <option value="beginner">입문(영어회화 공부 경험 없음)</option>
               <option value="basic">초급(기본 단어로 단순 의사소통 가능)</option>
               <option value="preintermediate">초중급(간단한 의사소통 가능)</option>
@@ -1014,29 +1015,15 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
             </select>
           </div>
 
-          <div>
-            <label for="cf-contact" class="block text-[13px] font-bold text-brand-ink mb-1.5">희망 연락 수단 <span class="text-brand-sky-deep">*</span></label>
-            <select id="cf-contact" name="contactMethod" class="w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-[14px] text-brand-ink focus:outline-none focus:border-brand-sky-dark focus:ring-2 focus:ring-brand-sky-dark/20 transition">
-              <option value="" disabled selected>선택해주세요</option>
-              <option value="phone">전화</option>
-              <option value="message">문자</option>
-            </select>
-          </div>
-
           <div class="md:col-span-2">
-            <label for="cf-date" class="block text-[13px] font-bold text-brand-ink mb-1.5">희망 레벨테스트 일시 <span class="text-brand-sky-deep">*</span> <span class="font-medium text-brand-text-sub">가능한 시간으로 조정해 연락드립니다</span></label>
+            <label for="cf-date" class="block text-[13px] font-bold text-brand-ink mb-1.5">희망 레벨테스트 일시 <span class="font-medium text-brand-text-sub">(선택)</span> <span class="font-medium text-brand-text-sub">비워 두시면 상담 때 함께 정합니다</span></label>
             <div class="grid grid-cols-2 gap-3">
               <input id="cf-date" type="date" name="testDate" aria-label="희망 테스트 날짜" class="w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-[14px] text-brand-ink focus:outline-none focus:border-brand-sky-dark focus:ring-2 focus:ring-brand-sky-dark/20 transition min-w-0" />
               <select name="testTime" aria-label="희망 테스트 시간" class="w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-[14px] text-brand-ink focus:outline-none focus:border-brand-sky-dark focus:ring-2 focus:ring-brand-sky-dark/20 transition min-w-0">
-                <option value="" disabled selected>시간 선택</option>
+                <option value="" selected>시간 선택</option>
                 <option value="10:00">10:00</option><option value="11:00">11:00</option><option value="12:00">12:00</option><option value="13:00">13:00</option><option value="14:00">14:00</option><option value="15:00">15:00</option><option value="16:00">16:00</option><option value="17:00">17:00</option><option value="18:00">18:00</option><option value="19:00">19:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option><option value="22:00">22:00</option>
               </select>
             </div>
-          </div>
-
-          <div class="md:col-span-2">
-            <label for="cf-prev" class="block text-[13px] font-bold text-brand-ink mb-1.5">이전 영어 회화 공부 방식은? <span class="text-brand-sky-deep">*</span></label>
-            <textarea id="cf-prev" name="prevStudy" rows="3" placeholder="예: 학원 그룹수업 6개월, 유튜브 독학 등" class="w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-[14px] text-brand-ink placeholder:text-brand-text-mute focus:outline-none focus:border-brand-sky-dark focus:ring-2 focus:ring-brand-sky-dark/20 transition"></textarea>
           </div>
 
           <div class="md:col-span-2" data-group="reason">
@@ -1069,19 +1056,6 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
             </div>
           </div>
 
-          <div class="md:col-span-2">
-            <label for="cf-source" class="block text-[13px] font-bold text-brand-ink mb-1.5">이지스피크를 어떻게 알게되셨나요? <span class="text-brand-sky-deep">*</span></label>
-            <select id="cf-source" name="source" class="w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-[14px] text-brand-ink focus:outline-none focus:border-brand-sky-dark focus:ring-2 focus:ring-brand-sky-dark/20 transition">
-              <option value="" disabled selected>선택해주세요</option>
-              <option value="friend">지인 소개</option>
-              <option value="blog">네이버 - 블로그</option>
-              <option value="map">네이버 - 지도</option>
-              <option value="instagram">인스타그램</option>
-              <option value="carrot">당근마켓</option>
-              <option value="etc">기타</option>
-            </select>
-          </div>
-
           <!-- 개인정보 동의: 메인 상담 폼과 같은 문구 -->
           <div class="md:col-span-2">
             <label class="flex items-start gap-2.5 cursor-pointer">
@@ -1092,7 +1066,7 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
               <summary class="inline-flex items-center min-h-[36px] cursor-pointer underline underline-offset-2">내용 보기</summary>
               <dl class="mt-1 space-y-1.5 rounded-xl bg-brand-sky-soft px-4 py-3">
                 <dt class="font-bold text-brand-ink">수집 항목</dt>
-                <dd>이름, 연락처, 성별, 나이, 영어 학습 경험·실력·목적, 유입 경로, 희망 연락 수단·레벨테스트 일시, 요청사항</dd>
+                <dd>이름, 연락처, 나이대, 영어 실력·학습 목적, 희망 레벨테스트 일시</dd>
                 <dt class="font-bold text-brand-ink">수집·이용 목적</dt>
                 <dd>레벨테스트 일정 안내 및 수강 상담</dd>
                 <dt class="font-bold text-brand-ink">보유·이용 기간</dt>
@@ -1104,7 +1078,7 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
 
           <div class="md:col-span-2 mt-2">
             <button id="consult-submit" type="submit" class="w-full inline-flex items-center justify-center gap-3 bg-brand-sky-dark text-white py-4 rounded-full text-[15px] font-bold hover:bg-brand-sky-deep transition shadow-soft">
-              무료 상담 신청하기
+              무료 상담·레벨테스트 신청하기
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
             </button>
           </div>
@@ -1181,12 +1155,11 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
   /* 만 14세 미만이면 보호자 동의 블록 노출 + 필수 */
   var guardianBlock = document.getElementById('guardian-block');
   function toggleGuardian() {
-    var v = el.age.value;
-    var minor = v !== '' && Number(v) < 14;
+    var minor = el.age.value === '14세 미만';
     guardianBlock.hidden = !minor;
     el.guardianConsent.required = minor;
   }
-  el.age.addEventListener('input', toggleGuardian);
+  el.age.addEventListener('change', toggleGuardian);
 
   function optText(sel) { return sel.value ? sel.options[sel.selectedIndex].text : ''; }
 
@@ -1202,37 +1175,29 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
     }).join(', ');
 
     var data = {
-      gender: el.gender.value,
-      prevStudy: el.prevStudy.value.trim(),
-      level: optText(el.level),
+      gender: '',
+      prevStudy: '',
+      level: el.level.value ? optText(el.level) : '',
       reason: reasons,
-      source: optText(el.source),
-      contactMethod: optText(el.contactMethod),
+      source: '',
+      contactMethod: '',
       name: el.name.value.trim(),
       phone: el.phone.value.trim(),
       request: '',
       testDate: el.testDate.value,
       testTime: el.testTime.value,
       sourcePage: SOURCE_PAGE,
-      age: el.age.value.trim(),
+      age: el.age.value,
       privacyConsent: el.privacyConsent.checked,
       guardianConsent: el.guardianConsent.checked
     };
-    var age = Number(data.age);
 
     if (!data.name) return showError('이름을 입력해주세요.', el.name);
     if (!data.phone) return showError('연락처를 입력해주세요.', el.phone);
     if (!phoneRe.test(data.phone)) return showError('연락처 형식을 확인해주세요. (예: 010-0000-0000)', el.phone);
-    if (!data.gender) return showError('성별을 선택해주세요.', el.gender);
-    if (!data.age || !Number.isInteger(age) || age < 3 || age > 99) return showError('나이를 입력해주세요.', el.age);
-    if (age < 14 && !data.guardianConsent) return showError('만 14세 미만은 보호자(법정대리인) 동의가 필요합니다.', guardianBlock);
-    if (!data.level) return showError('현재 영어실력을 선택해주세요.', el.level);
-    if (!data.contactMethod) return showError('희망 연락 수단을 선택해주세요.', el.contactMethod);
-    if (!data.testDate) return showError('희망 레벨테스트 날짜를 선택해주세요.', el.testDate);
-    if (!data.testTime) return showError('희망 레벨테스트 시간을 선택해주세요.', el.testTime);
-    if (!data.prevStudy) return showError('이전 영어 회화 공부 방식을 입력해주세요.', el.prevStudy);
+    if (!data.age) return showError('나이를 선택해주세요.', el.age);
+    if (data.age === '14세 미만' && !data.guardianConsent) return showError('만 14세 미만은 보호자(법정대리인) 동의가 필요합니다.', guardianBlock);
     if (!data.reason) return showError('영어회화 하려는 이유를 하나 이상 선택해주세요.', form.querySelector('[data-group="reason"]'));
-    if (!data.source) return showError('이지스피크를 알게 된 경로를 선택해주세요.', el.source);
     if (!data.privacyConsent) return showError('개인정보 수집·이용에 동의해주세요.', el.privacyConsent.parentElement);
 
     /* 전송 */
