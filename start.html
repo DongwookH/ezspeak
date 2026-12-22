@@ -59,6 +59,7 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
+fbq.disablePushState = true; /* 신청 버튼으로 주소 끝(#consulting)만 바뀔 때 PageView가 또 나가는 것 막음 */
 fbq('init', '1176366941960030');
 fbq('track', 'PageView');
 </script>
