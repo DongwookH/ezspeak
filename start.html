@@ -818,7 +818,7 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
   </section>
 
   <section class="max-w-[720px] mx-auto px-5 py-8 text-center">
-    <a href="#consulting" class="flex items-center justify-center w-full min-h-[52px] rounded-full bg-brand-sky-deep text-white text-[16px] font-bold shadow-soft hover:bg-brand-sky-dark transition">무료 상담 신청하기</a>
+    <a href="#consulting" class="flex items-center justify-center w-full min-h-[52px] rounded-full bg-brand-sky-deep text-white text-[16px] font-bold shadow-soft hover:bg-brand-sky-dark transition">무료 상담·레벨테스트 신청하기</a>
     <p class="mt-3 text-[13.5px] leading-relaxed text-brand-text-sub">신청은 운영 시간(월~토 10~22시)에 순서대로 연락드립니다</p>
   </section>
 
@@ -931,7 +931,7 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
         <!-- honeypot -->
         <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" />
 
-        <div id="consult-error" role="alert" class="hidden mb-6 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[13.5px] text-red-600"></div>
+        <div id="consult-error" role="alert" style="margin-bottom:10px" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[13.5px] text-red-600"></div>
 
         <div class="grid md:grid-cols-2 gap-x-5 gap-y-5">
           <div>
@@ -1065,7 +1065,7 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
 
 <!-- 모바일 하단 고정 CTA: 폼이 화면에 보이면 숨김 -->
 <div id="sticky-cta" class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 border-t border-brand-line px-4 pt-3" style="padding-bottom: calc(12px + env(safe-area-inset-bottom));">
-  <a href="#consulting" class="flex items-center justify-center min-h-[52px] rounded-full bg-brand-sky-deep text-white text-[16px] font-bold shadow-soft">무료 상담 신청하기</a>
+  <a href="#consulting" class="flex items-center justify-center min-h-[52px] rounded-full bg-brand-sky-deep text-white text-[16px] font-bold shadow-soft">무료 상담·레벨테스트 신청하기</a>
 </div>
 
 <!-- ============== 상담 신청 폼 제출: /api/lead (검증·페이로드는 메인 script.js 상담 폼과 동일) ============== -->
@@ -1089,7 +1089,9 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
   function showError(msg, target) {
     errorBox.textContent = msg;
     errorBox.classList.remove('hidden');
+    track('FormError', { reason: msg });
     if (target) {
+      target.before(errorBox); /* 안내를 문제 칸 바로 위에 둠: 폼 맨 위에 있으면 화면 밖이라 안 보임 */
       if (target.classList && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) && target.type !== 'checkbox') target.classList.add(ERR_CLASS);
       try { target.focus({ preventScroll: true }); } catch (e) {}
       target.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1110,6 +1112,14 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
   form.addEventListener('change', function (e) {
     if (e.target.classList) e.target.classList.remove(ERR_CLASS);
   });
+
+  /* 이탈 지점 측정: 신청 버튼 누름(위치별) / 폼 쓰기 시작(1회). 개인정보는 보내지 않음 */
+  function track(name, data) { if (window.fbq) window.fbq('trackCustom', name, data); }
+  document.querySelectorAll('a[href="#consulting"]').forEach(function (a, i) {
+    a.addEventListener('click', function () { track('CtaClick', { position: a.closest('#sticky-cta') ? 'sticky' : 'cta' + (i + 1) }); });
+  });
+  form.addEventListener('focusin', function () { track('FormStart'); }, { once: true });
+  new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { track('FormView'); o.disconnect(); } }).observe(form);
 
   /* 희망 테스트 날짜: 오늘(로컬 기준) 이후만 */
   var today = new Date();
@@ -1133,6 +1143,7 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
 
     /* honeypot: 봇이면 조용히 무시 */
     if (el._honey && el._honey.value) return;
+    track('FormSubmitAttempt');
 
     var reasons = Array.prototype.map.call(form.querySelectorAll('input[name="reason"]:checked'), function (cb) {
       return cb.parentElement.textContent.trim();
@@ -1146,7 +1157,7 @@ src="https://www.facebook.com/tr?id=1176366941960030&ev=PageView&noscript=1"
       source: '',
       contactMethod: '',
       name: el.name.value.trim(),
-      phone: el.phone.value.trim(),
+      phone: el.phone.value.replace(/\s/g, ''), /* 띄어 쓴 번호도 받음 */
       request: '',
       testDate: el.testDate.value,
       testTime: el.testTime.value,
