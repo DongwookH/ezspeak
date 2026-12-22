@@ -10,6 +10,7 @@
 
 import json
 import os
+import re
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
@@ -35,6 +36,15 @@ def _minor(data):
         return int(age) < 14
     except ValueError:
         return False
+
+
+def fmt_phone(v):
+    """01012345678 → 010-1234-5678. 하이픈 없는 숫자는 시트가 숫자로 읽어 맨 앞 0을 뗀다."""
+    d = re.sub(r"\D", "", v)
+    if not (d.startswith("0") and 9 <= len(d) <= 11):
+        return v  # 국내 번호 꼴이 아니면 받은 그대로 둔다
+    head = 2 if d.startswith("02") else 3
+    return "%s-%s-%s" % (d[:head], d[head:-4], d[-4:])
 
 
 def validate(data):
@@ -117,6 +127,7 @@ class handler(BaseHTTPRequestHandler):
         if validate(data):
             return self._json(400, {"ok": False, "error": "consent required"})
         data = {k: str(data.get(k, ""))[:200 if k == "sourcePage" else 500] for k, _ in FIELDS}
+        data["phone"] = fmt_phone(data["phone"])
 
         # 텔레그램을 먼저 보낸다: 느린 앱스 스크립트 때문에 함수가 끊겨도 알림(=신청 기록 백업)은 남는다
         try:
@@ -148,6 +159,13 @@ if __name__ == "__main__":  # 자체 점검: python3 api/lead.py (네트워크 �
     assert validate({"age": "10", "privacyConsent": True}) == "consent required"
     assert validate({"age": "10", "privacyConsent": True, "guardianConsent": True}) is None
     assert validate({"age": "30", "privacyConsent": True}) is None
+    assert fmt_phone("01012345678") == "010-1234-5678"
+    assert fmt_phone("010 1234 5678") == "010-1234-5678"
+    assert fmt_phone("010-1234-5678") == "010-1234-5678"
+    assert fmt_phone("0111234567") == "011-123-4567"
+    assert fmt_phone("0212345678") == "02-1234-5678"
+    assert fmt_phone("021234567") == "02-123-4567"
+    assert fmt_phone("+82 10 1234 5678") == "+82 10 1234 5678"
     assert validate({"age": "14세 미만", "privacyConsent": True}) == "consent required"
     assert validate({"age": "20대", "privacyConsent": True}) is None
     print("lead self-check OK")
