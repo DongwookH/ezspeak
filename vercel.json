@@ -33,6 +33,10 @@
       "destination": "/start.html"
     },
     {
+      "source": "/speaking",
+      "destination": "/speaking.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
