@@ -1244,11 +1244,17 @@ def build_jsonld(ctx, canonical, title, desc, crumb_items, faqs, og_image=None, 
 #   → 플래너 → 진단 → CTA" 순서로 렌더한다. 롤백 = 슬러그 삭제. 나머지 페이지는 기존과 바이트 단위로 같다.
 #   문구는 seo_pools.json 의 "story"(제목 인덱스별 7종) — 제목이 던진 질문에 본문이 답하도록 제목 해시를 공유한다.
 # ---------------------------------------------------------------------------
-STORY_SLUGS = {"pohang", "pohang-si",
-               # 2차(2027-01): 스토리 버전이 서로 겹치지 않는 5곳
-               "daejeon", "bucheon", "suwon", "gwangju", "daegu"}
-# 스토리 페이지의 실제 본문 수정일 (JSON-LD dateModified · 화면 '최종 업데이트' · sitemap lastmod 공용)
-STORY_UPDATED = max(BUILD_DATE_ISO, "2026-12-06")
+# 슬러그 → 스토리 구성으로 바꾼 날 (JSON-LD dateModified · 화면 '최종 업데이트' · sitemap lastmod 공용).
+#   새 묶음을 넣을 때는 그 묶음의 실제 배포일을 적는다 — 먼저 바꾼 페이지의 날짜는 건드리지 않는다.
+STORY_DATES = {"pohang": "2026-12-06", "pohang-si": "2026-12-06",
+               # 2차: 스토리 버전이 서로 겹치지 않는 5곳
+               "daejeon": "2026-12-31", "bucheon": "2026-12-31", "suwon": "2026-12-31",
+               "gwangju": "2026-12-31", "daegu": "2026-12-31"}
+STORY_SLUGS = set(STORY_DATES)
+
+
+def story_updated(slug):
+    return max(BUILD_DATE_ISO, STORY_DATES[slug])
 # 지역 한 줄 메모 (선택) — 운영자가 직접 확인해 준 내용만 적는다. 없는 지역은 그냥 생략된다.
 STORY_LOCAL_NOTES = {
     # 수업 시간 카드 바로 아래에 붙는다 — 시간(6시~11시 30분)은 카드가 말하므로 여기서 반복하지 않는다.
@@ -1494,7 +1500,7 @@ def render_region_page(kw, ctx, pools, keyword_set, children, siblings):
 
     jsonld = build_jsonld(ctx, canonical, title, desc, crumb, faqs, og_image,
                           extra_nodes=[n for n in [textbook_itemlist_ld(pools, ctx, canonical)] if n],
-                          modified=STORY_UPDATED if story else None)
+                          modified=story_updated(slug_of(ctx["keyword"])) if story else None)
 
     # ---- 커리큘럼 타임라인 ----
     steps_html = []
@@ -1557,7 +1563,7 @@ def render_region_page(kw, ctx, pools, keyword_set, children, siblings):
         facts_extra = "".join(f"""
                     <div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>""" for k, v in STORY_FACTS)
         story_css = STORY_INLINE_CSS
-        updated = STORY_UPDATED.replace("-", ".")
+        updated = story_updated(slug_of(ctx["keyword"])).replace("-", ".")
 
     # ---- FAQ ----
     faq_html = []
@@ -2084,10 +2090,10 @@ def render_sitemap(keywords):
         urls.append(canonical_of(kw["keyword"] if isinstance(kw, dict) else kw))
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    story_urls = {BASE_URL + REGION_PREFIX + "/" + slug for slug in STORY_SLUGS}
+    story_urls = {BASE_URL + REGION_PREFIX + "/" + slug: story_updated(slug) for slug in STORY_SLUGS}
     for u in urls:
         lines.append("  <url><loc>%s</loc><lastmod>%s</lastmod></url>"
-                     % (esc(u), STORY_UPDATED if u in story_urls else BUILD_DATE_ISO))
+                     % (esc(u), story_urls.get(u, BUILD_DATE_ISO)))
     lines.append("</urlset>")
     return "\n".join(lines) + "\n"
 
