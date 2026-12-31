@@ -1244,7 +1244,9 @@ def build_jsonld(ctx, canonical, title, desc, crumb_items, faqs, og_image=None, 
 #   → 플래너 → 진단 → CTA" 순서로 렌더한다. 롤백 = 슬러그 삭제. 나머지 페이지는 기존과 바이트 단위로 같다.
 #   문구는 seo_pools.json 의 "story"(제목 인덱스별 7종) — 제목이 던진 질문에 본문이 답하도록 제목 해시를 공유한다.
 # ---------------------------------------------------------------------------
-STORY_SLUGS = {"pohang", "pohang-si"}
+STORY_SLUGS = {"pohang", "pohang-si",
+               # 2차(2027-01): 스토리 버전이 서로 겹치지 않는 5곳
+               "daejeon", "bucheon", "suwon", "gwangju", "daegu"}
 # 스토리 페이지의 실제 본문 수정일 (JSON-LD dateModified · 화면 '최종 업데이트' · sitemap lastmod 공용)
 STORY_UPDATED = max(BUILD_DATE_ISO, "2026-12-06")
 # 지역 한 줄 메모 (선택) — 운영자가 직접 확인해 준 내용만 적는다. 없는 지역은 그냥 생략된다.
@@ -2497,7 +2499,8 @@ if __name__ == "__main__":
         sec = page[page.index('class="rg-story"'):page.index('class="book-slider"')]
         assert sec.count("<h2>") == sec.count('class="st-step"') == sec.count('class="st-key"') == 6, slug
         assert 'href="/#contact"' in sec and "[[" not in page and "]]" not in sec, slug
-        for cls, n in (("st-order-row", 2), ("st-bubble", 1), ("st-cards", 1), ("st-note", 1),
+        for cls, n in (("st-order-row", 2), ("st-bubble", 1), ("st-cards", 1),
+                       ("st-note", 1 if slug in STORY_LOCAL_NOTES else 0),   # 지역 메모는 확인된 곳만
                        ("st-check", 1), ("st-stat", 1), ("st-cap", 1), ("st-tiles", 1), ("st-strip", 1)):
             assert sec.count('class="%s"' % cls) == n, (slug, cls)
         assert page.count("<h1") == 1 and page.index('class="rg-hero"') < page.index('class="rg-story"'), slug
